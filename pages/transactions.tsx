@@ -12,6 +12,7 @@ import { addTransaction, updateTransaction, deleteTransaction, fetchAllTransacti
 import { Transaction, TransactionForm } from '../types';
 import { toast } from '../utils/toast';
 import { exportTransactionsToXlsx } from '../lib/exportXlsx';
+import { toISTDateKey } from '../lib/dateUtils';
 
 type FilterType = 'all' | 'credit' | 'debit';
 
@@ -120,8 +121,7 @@ export default function TransactionsPage() {
   const [editTx, setEditTx]     = useState<Transaction | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Debounce date range
-  const debouncedDateRange = useDebouncedValue(dateRange, 500);
+  // Debounce search input
   const debouncedSearch = useDebouncedValue(search, 300);
 
   // ── Auth guard ────────────────────────────────────────────────────────────
@@ -137,19 +137,22 @@ export default function TransactionsPage() {
   }, [user, dispatch, isFetched, txLoading]);
 
   // ── Client-side Filtering ─────────────────────────────────────────────────
+  const normalizedSearch = debouncedSearch.trim().toLowerCase();
+
   const filtered = transactions.filter(t => {
-    if (filter !== 'all' && t.type !== filter) return false;
+    if (filter !== 'all' && t.type?.toLowerCase() !== filter) return false;
 
-    if (debouncedDateRange.from) {
-      if (t?.createdAt && t.createdAt < debouncedDateRange.from) return false;
-    }
-    if (debouncedDateRange.to) {
-      if (t?.createdAt && t.createdAt.slice(0, 10) > debouncedDateRange.to) return false;
+    if (dateRange.from || dateRange.to) {
+      const txDate = toISTDateKey(t.date);
+      if (!txDate) return false;
+      if (dateRange.from && txDate < dateRange.from) return false;
+      if (dateRange.to && txDate > dateRange.to) return false;
     }
 
-    if (debouncedSearch) {
-      const q = debouncedSearch.toLowerCase();
-      if (!t.description.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) {
+    if (normalizedSearch) {
+      const desc = (t.description ?? '').toLowerCase();
+      const cat = (t.category ?? '').toLowerCase();
+      if (!desc.includes(normalizedSearch) && !cat.includes(normalizedSearch)) {
         return false;
       }
     }

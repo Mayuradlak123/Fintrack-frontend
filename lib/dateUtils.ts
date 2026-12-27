@@ -55,3 +55,18 @@ export function toISO(dateStr: string | undefined): string {
   const d = safeDate(dateStr);
   return d ? d.toISOString() : new Date().toISOString();
 }
+
+/**
+ * Formats a date-like string as a 'YYYY-MM-DD' key in IST (Asia/Kolkata).
+ * Returns null for invalid or missing date strings.
+ */
+export function toISTDateKey(dateStr: string | undefined | null): string | null {
+  const d = safeDate(dateStr);
+  if (!d) return null;
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(d);
+}
